@@ -1,0 +1,58 @@
+================================================
+  USERVAULT - HOW TO RUN
+================================================
+
+STEP 1: Install MongoDB
+  Download from: https://www.mongodb.com/try/download/community
+  Install and make sure it is running.
+
+STEP 2: Open CMD and start MongoDB
+  Type: mongod
+  Leave this window open.
+
+STEP 3: Open a NEW CMD window and go to backend folder
+  Type: cd C:\Users\YourName\Desktop\uservault\backend
+  (Change YourName to your actual Windows username)
+
+STEP 4: Install packages (only once)
+  Type: npm install
+
+STEP 5: Start the server
+  Type: node server.js
+
+  You should see:
+    MongoDB connected
+    Admin user created
+    Server running on http://localhost:5000
+
+STEP 6: Open the frontend
+  Go to: uservault\frontend\
+  Double-click: login.html
+
+STEP 7: Login
+  Email:    admin@admin.com
+  Password: Admin@123
+
+================================================
+  FOLDER STRUCTURE (DO NOT CHANGE)
+================================================
+
+uservault/
+├── backend/
+│   ├── middleware/
+│   │   ├── auth.js
+│   │   └── upload.js
+│   ├── models/
+│   │   └── User.js
+│   ├── routes/
+│   │   ├── auth.js
+│   │   └── users.js
+│   ├── uploads/         (profile pictures saved here)
+│   ├── .env             (your config)
+│   ├── package.json
+│   └── server.js
+└── frontend/
+    ├── login.html
+    └── dashboard.html
+
+================================================

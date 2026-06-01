@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — UserVault Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #12121a; --surface2: #16161f;
+      --border: #1e1e2e; --accent: #6c63ff; --accent2: #ff6584;
+      --text: #e8e8f0; --muted: #6b6b80; --success: #43e97b;
+      --warning: #ffd166; --error: #ff6584; --info: #4fc3f7;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 240px; min-height: 100vh; background: var(--surface);
+      border-right: 1px solid var(--border); display: flex; flex-direction: column;
+      padding: 28px 20px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+    .logo-icon { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .logo-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-label { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-bottom: 8px; padding: 0 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; margin-bottom: 2px; text-decoration: none; }
+    .nav-item:hover, .nav-item.active { background: rgba(108,99,255,0.12); color: var(--text); }
+    .nav-item.active { color: var(--accent); }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .sidebar-bottom { margin-top: auto; }
+    .admin-badge { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--border); border-radius: 12px; }
+    .admin-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+    .admin-info { flex: 1; min-width: 0; }
+    .admin-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-role { font-size: 11px; color: var(--accent); }
+    .logout-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 6px; transition: color 0.15s; }
+    .logout-btn:hover { color: var(--error); }
+
+    /* MAIN */
+    .main { margin-left: 240px; flex: 1; padding: 32px 36px; min-height: 100vh; }
+
+    /* TOPBAR */
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; }
+    .page-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .add-btn { display: flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, var(--accent), #8b7cf6); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: transform 0.15s, opacity 0.15s; }
+    .add-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    /* STATS */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; }
+    .stat-card.total .stat-value { color: var(--accent); }
+    .stat-card.active .stat-value { color: var(--success); }
+    .stat-card.inactive .stat-value { color: var(--error); }
+    .stat-card.new .stat-value { color: var(--warning); }
+
+    /* FILTERS */
+    .filters { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 220px; position: relative; }
+    .search-box input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 10px 38px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .filter-select { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; cursor: pointer; }
+    .filter-select:focus { border-color: var(--accent); }
+
+    /* TABLE */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th { padding: 14px 16px; text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--border); background: var(--surface2); }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(108,99,255,0.04); }
+    td { padding: 14px 16px; font-size: 14px; vertical-align: middle; }
+
+    .user-info { display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); flex-shrink: 0; }
+    .avatar-placeholder { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; color: #fff; }
+    .user-name { font-weight: 500; font-size: 14px; }
+    .user-email { font-size: 12px; color: var(--muted); }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-active { background: rgba(67,233,123,0.12); color: var(--success); }
+    .badge-inactive { background: rgba(255,101,132,0.12); color: var(--error); }
+
+    .actions { display: flex; gap: 6px; }
+    .action-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; color: var(--muted); }
+    .action-btn:hover { border-color: currentColor; }
+    .action-btn.edit:hover { color: var(--info); }
+    .action-btn.toggle:hover { color: var(--warning); }
+    .action-btn.delete:hover { color: var(--error); }
+    .action-btn svg { width: 15px; height: 15px; }
+
+    /* PAGINATION */
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }
+    .pg-info { font-size: 13px; color: var(--muted); }
+    .pg-btns { display: flex; gap: 6px; }
+    .pg-btn { padding: 6px 14px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .pg-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .pg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* MODAL */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center; }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes modalIn { from { opacity:0; transform: scale(0.95) translateY(10px); } to { opacity:1; transform: scale(1) translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+    .close-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 8px; transition: color 0.15s; }
+    .close-btn:hover { color: var(--text); }
+    .field { margin-bottom: 18px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .field input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+    .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.1); }
+    .field input[type="file"] { padding: 8px 14px; cursor: pointer; }
+    .modal-footer { display: flex; gap: 10px; margin-top: 28px; }
+    .btn-primary { flex: 1; padding: 12px; background: linear-gradient(135deg, var(--accent), #8b7cf6); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.15s; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { padding: 12px 20px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: border-color 0.15s; }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    /* CONFIRM MODAL */
+    .confirm-modal { max-width: 380px; text-align: center; }
+    .confirm-icon { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,101,132,0.12); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 28px; }
+    .confirm-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .confirm-text { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .btn-danger { flex: 1; padding: 12px; background: var(--error); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: opacity 0.15s; }
+    .btn-danger:hover { opacity: 0.85; }
+
+    /* TOAST */
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; min-width: 260px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: toastIn 0.3s ease; }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error   { border-left: 3px solid var(--error); }
+    .toast.info    { border-left: 3px solid var(--info); }
+    @keyframes toastIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+
+    /* EMPTY */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state p { font-size: 16px; }
+
+    /* LOADING */
+    .loading { text-align: center; padding: 60px; color: var(--muted); }
+    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* PREVIEW AVATAR */
+    .avatar-preview { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+    .avatar-preview img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+    .avatar-preview-placeholder { width: 52px; height: 52px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 22px; }
+  </style>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🔐</div>
+      <div class="logo-name">UserVault</div>
+    </div>
+    <div class="nav-label">Navigation</div>
+    <a class="nav-item active" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Users
+    </a>
+    <div class="sidebar-bottom">
+      <div class="admin-badge">
+        <div class="admin-avatar" id="adminInitial">A</div>
+        <div class="admin-info">
+          <div class="admin-name" id="adminName">Admin</div>
+          <div class="admin-role">Super Admin</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title">User Management</div>
+        <div class="page-sub">Manage, update, and control user access</div>
+      </div>
+      <button class="add-btn" onclick="openAddModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add User
+      </button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats" id="statsGrid">
+      <div class="stat-card total"><div class="stat-label">Total Users</div><div class="stat-value" id="statTotal">—</div></div>
+      <div class="stat-card active"><div class="stat-label">Active</div><div class="stat-value" id="statActive">—</div></div>
+      <div class="stat-card inactive"><div class="stat-label">Disabled</div><div class="stat-value" id="statInactive">—</div></div>
+      <div class="stat-card new"><div class="stat-label">This Month</div><div class="stat-value" id="statNew">—</div></div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Search by name, email, contact…" oninput="debounceSearch()" />
+      </div>
+      <select class="filter-select" id="statusFilter" onchange="loadUsers()">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="5"><div class="loading"><div class="spinner"></div>Loading users…</div></td></tr>
+        </tbody>
+      </table>
+      <div class="pagination" id="pagination" style="display:none">
+        <div class="pg-info" id="pgInfo"></div>
+        <div class="pg-btns" id="pgBtns"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD/EDIT MODAL -->
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Add User</div>
+        <button class="close-btn" onclick="closeModal()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="avatar-preview">
+        <div class="avatar-preview-placeholder" id="avatarPreview">👤</div>
+        <div style="color:var(--muted);font-size:13px">Profile picture preview</div>
+      </div>
+      <div class="field">
+        <label>Profile Picture</label>
+        <input type="file" id="profilePicture" accept="image/*" onchange="previewAvatar(this)"/>
+      </div>
+      <div class="field">
+        <label>Full Name *</label>
+        <input type="text" id="fname" placeholder="John Doe"/>
+      </div>
+      <div class="field">
+        <label>Email Address *</label>
+        <input type="email" id="femail" placeholder="john@example.com"/>
+      </div>
+      <div class="field">
+        <label>Contact Number *</label>
+        <input type="text" id="fcontact" placeholder="+91 9876543210"/>
+      </div>
+      <div class="field">
+        <label>Password <span id="pwHint" style="color:var(--muted);font-weight:400;text-transform:none">(leave blank to keep current)</span></label>
+        <input type="password" id="fpassword" placeholder="Min. 6 characters"/>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" id="submitBtn" onclick="submitUser()">Add User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal confirm-modal">
+      <div class="confirm-icon">🗑️</div>
+      <div class="confirm-title">Delete User?</div>
+      <div class="confirm-text" id="confirmText">This action cannot be undone. The user will be permanently removed.</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-secondary" style="flex:1" onclick="closeConfirm()">Cancel</button>
+        <button class="btn-danger" id="confirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+    let currentPage = 1, totalPages = 1, editingId = null, searchTimer;
+
+    // Auth check
+    const token = localStorage.getItem('adminToken');
+    if (!token) window.location.href = 'login.html';
+    const adminUser = JSON.parse(localStorage.getItem('adminUser') || '{}');
+    if (adminUser.name) {
+      document.getElementById('adminName').textContent = adminUser.name;
+      document.getElementById('adminInitial').textContent = adminUser.name.charAt(0).toUpperCase();
+    }
+
+    const headers = () => ({ 'Authorization': `Bearer ${token}` });
+    const jsonHeaders = () => ({ ...headers(), 'Content-Type': 'application/json' });
+
+    // TOAST
+    function toast(msg, type = 'info') {
+      const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // LOAD STATS
+    async function loadStats() {
+      try {
+        const [all, active, inactive] = await Promise.all([
+          fetch(`${API}/users?limit=1`, { headers: headers() }).then(r => r.json()),
+          fetch(`${API}/users?limit=1&status=active`, { headers: headers() }).then(r => r.json()),
+          fetch(`${API}/users?limit=1&status=inactive`, { headers: headers() }).then(r => r.json())
+        ]);
+        document.getElementById('statTotal').textContent = all.total || 0;
+        document.getElementById('statActive').textContent = active.total || 0;
+        document.getElementById('statInactive').textContent = inactive.total || 0;
+        // This month
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const newRes = await fetch(`${API}/users?limit=1000`, { headers: headers() }).then(r => r.json());
+        const thisMonth = (newRes.users || []).filter(u => new Date(u.createdAt) >= new Date(firstDay)).length;
+        document.getElementById('statNew').textContent = thisMonth;
+      } catch(e) {}
+    }
+
+    // LOAD USERS
+    async function loadUsers(page = currentPage) {
+      currentPage = page;
+      const search = document.getElementById('searchInput').value.trim();
+      const status = document.getElementById('statusFilter').value;
+      let url = `${API}/users?page=${page}&limit=8`;
+      if (search) url += `&search=${encodeURIComponent(search)}`;
+      if (status) url += `&status=${status}`;
+
+      document.getElementById('tableBody').innerHTML = `<tr><td colspan="5"><div class="loading"><div class="spinner"></div>Loading…</div></td></tr>`;
+      document.getElementById('pagination').style.display = 'none';
+
+      try {
+        const res = await fetch(url, { headers: headers() });
+        if (res.status === 401) { logout(); return; }
+        const data = await res.json();
+        totalPages = data.pages || 1;
+        renderTable(data.users || []);
+        renderPagination(data.total || 0, page, totalPages);
+        loadStats();
+      } catch(e) {
+        document.getElementById('tableBody').innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">⚠️</div><p>Failed to load users. Check backend connection.</p></div></td></tr>`;
+      }
+    }
+
+    function renderTable(users) {
+      const tbody = document.getElementById('tableBody');
+      if (!users.length) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">👥</div><p>No users found</p></div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = users.map(u => `
+        <tr>
+          <td>
+            <div class="user-info">
+              ${u.profilePicture
+                ? `<img src="http://localhost:5000${u.profilePicture}" class="avatar" alt="${u.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+                : ''}
+              <div class="avatar-placeholder" style="${u.profilePicture ? 'display:none' : ''}">${u.name.charAt(0).toUpperCase()}</div>
+              <div>
+                <div class="user-name">${escHtml(u.name)}</div>
+                <div class="user-email">${escHtml(u.email)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${escHtml(u.contact)}</td>
+          <td>
+            <span class="badge ${u.isActive ? 'badge-active' : 'badge-inactive'}">
+              ${u.isActive ? '● Active' : '● Disabled'}
+            </span>
+          </td>
+          <td>${new Date(u.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })}</td>
+          <td>
+            <div class="actions">
+              <button class="action-btn edit" onclick="openEditModal('${u._id}')" title="Edit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="action-btn toggle" onclick="toggleUser('${u._id}', ${u.isActive})" title="${u.isActive ? 'Disable' : 'Enable'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${u.isActive ? '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>' : '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>'}</svg>
+              </button>
+              <button class="action-btn delete" onclick="confirmDelete('${u._id}', '${escHtml(u.name)}')" title="Delete">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPagination(total, page, pages) {
+      const pg = document.getElementById('pagination');
+      if (pages <= 1 && total === 0) { pg.style.display = 'none'; return; }
+      pg.style.display = 'flex';
+      document.getElementById('pgInfo').textContent = `Showing ${Math.min((page-1)*8+1, total)}–${Math.min(page*8, total)} of ${total} users`;
+      const btns = document.getElementById('pgBtns');
+      btns.innerHTML = `
+        <button class="pg-btn" onclick="loadUsers(${page-1})" ${page===1?'disabled':''}>← Prev</button>
+        ${Array.from({length: pages}, (_, i) => `<button class="pg-btn ${i+1===page?'active':''}" onclick="loadUsers(${i+1})">${i+1}</button>`).join('')}
+        <button class="pg-btn" onclick="loadUsers(${page+1})" ${page===pages?'disabled':''}>Next →</button>
+      `;
+    }
+
+    // ADD MODAL
+    function openAddModal() {
+      editingId = null;
+      document.getElementById('modalTitle').textContent = 'Add New User';
+      document.getElementById('submitBtn').textContent = 'Add User';
+      document.getElementById('pwHint').style.display = 'none';
+      ['fname','femail','fcontact','fpassword'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('profilePicture').value = '';
+      resetAvatarPreview();
+      document.getElementById('userModal').classList.add('show');
+    }
+
+    // EDIT MODAL
+    async function openEditModal(id) {
+      editingId = id;
+      document.getElementById('modalTitle').textContent = 'Edit User';
+      document.getElementById('submitBtn').textContent = 'Save Changes';
+      document.getElementById('pwHint').style.display = 'inline';
+      try {
+        const res = await fetch(`${API}/users/${id}`, { headers: headers() });
+        const u = await res.json();
+        document.getElementById('fname').value = u.name;
+        document.getElementById('femail').value = u.email;
+        document.getElementById('fcontact').value = u.contact;
+        document.getElementById('fpassword').value = '';
+        document.getElementById('profilePicture').value = '';
+        if (u.profilePicture) {
+          const img = document.createElement('img');
+          img.src = `http://localhost:5000${u.profilePicture}`;
+          img.style.cssText = 'width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--border)';
+          const prev = document.getElementById('avatarPreview');
+          prev.replaceWith(img); img.id = 'avatarPreview';
+        } else {
+          resetAvatarPreview();
+          document.getElementById('avatarPreview').textContent = u.name.charAt(0).toUpperCase();
+        }
+        document.getElementById('userModal').classList.add('show');
+      } catch(e) { toast('Failed to load user', 'error'); }
+    }
+
+    function closeModal() { document.getElementById('userModal').classList.remove('show'); }
+
+    function previewAvatar(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const prev = document.getElementById('avatarPreview');
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.style.cssText = 'width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--border)';
+        img.id = 'avatarPreview';
+        prev.replaceWith(img);
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    function resetAvatarPreview() {
+      const existing = document.getElementById('avatarPreview');
+      const div = document.createElement('div');
+      div.className = 'avatar-preview-placeholder'; div.id = 'avatarPreview'; div.textContent = '👤';
+      existing.replaceWith(div);
+    }
+
+    // SUBMIT
+    async function submitUser() {
+      const name = document.getElementById('fname').value.trim();
+      const email = document.getElementById('femail').value.trim();
+      const contact = document.getElementById('fcontact').value.trim();
+      const password = document.getElementById('fpassword').value;
+      const file = document.getElementById('profilePicture').files[0];
+
+      if (!name || !email || !contact) { toast('Name, email, and contact are required', 'error'); return; }
+      if (!editingId && !password) { toast('Password is required for new users', 'error'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Saving…';
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('email', email);
+      formData.append('contact', contact);
+      if (password) formData.append('password', password);
+      if (file) formData.append('profilePicture', file);
+
+      try {
+        const url = editingId ? `${API}/users/${editingId}` : `${API}/users`;
+        const method = editingId ? 'PUT' : 'POST';
+        const res = await fetch(url, { method, headers: headers(), body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Request failed');
+        toast(editingId ? 'User updated successfully' : 'User created successfully', 'success');
+        closeModal(); loadUsers();
+      } catch(e) { toast(e.message, 'error'); }
+      finally { btn.disabled = false; btn.textContent = editingId ? 'Save Changes' : 'Add User'; }
+    }
+
+    // TOGGLE
+    async function toggleUser(id, isActive) {
+      try {
+        const res = await fetch(`${API}/users/${id}/toggle`, { method: 'PATCH', headers: headers() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        toast(data.message, 'success'); loadUsers();
+      } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // DELETE
+    let pendingDeleteId = null;
+    function confirmDelete(id, name) {
+      pendingDeleteId = id;
+      document.getElementById('confirmText').textContent = `"${name}" will be permanently deleted.`;
+      document.getElementById('confirmModal').classList.add('show');
+      document.getElementById('confirmBtn').onclick = doDelete;
+    }
+    function closeConfirm() { document.getElementById('confirmModal').classList.remove('show'); pendingDeleteId = null; }
+    async function doDelete() {
+      if (!pendingDeleteId) return;
+      try {
+        const res = await fetch(`${API}/users/${pendingDeleteId}`, { method: 'DELETE', headers: headers() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+        toast('User deleted', 'success'); closeConfirm(); loadUsers();
+      } catch(e) { toast(e.message, 'error'); }
+    }
+
+    // SEARCH DEBOUNCE
+    function debounceSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(() => loadUsers(1), 400); }
+
+    // LOGOUT
+    function logout() {
+      localStorage.removeItem('adminToken'); localStorage.removeItem('adminUser');
+      window.location.href = 'login.html';
+    }
+
+    function escHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Close on backdrop click
+    document.getElementById('userModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal(); });
+    document.getElementById('confirmModal').addEventListener('click', e => { if(e.target === e.currentTarget) closeConfirm(); });
+
+    // INIT
+    loadUsers(1);
+  </script>
+</body>
+</html>

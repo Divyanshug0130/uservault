@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — UserVault</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #12121a; --border: #1e1e2e;
+      --accent: #6c63ff; --accent2: #ff6584; --text: #e8e8f0;
+      --muted: #6b6b80; --success: #43e97b; --error: #ff6584;
+    }
+    body {
+      font-family: 'DM Sans', sans-serif; background: var(--bg);
+      color: var(--text); min-height: 100vh; display: flex;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .glow { position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.12; pointer-events: none; }
+    .glow-1 { width: 500px; height: 500px; background: var(--accent); top: -150px; right: -100px; }
+    .glow-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; left: -100px; }
+
+    .card {
+      position: relative; z-index: 1; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 44px 40px; width: 100%; max-width: 460px;
+      animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1);
+    }
+    @keyframes slideUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+
+    .brand { display:flex; align-items:center; gap:10px; margin-bottom:32px; }
+    .brand-icon { width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .brand-name { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+    h1 { font-family:'Syne',sans-serif; font-size:24px; font-weight:700; margin-bottom:4px; }
+    .subtitle { color:var(--muted); font-size:13px; margin-bottom:28px; }
+
+    /* AVATAR UPLOAD */
+    .avatar-upload { display:flex; flex-direction:column; align-items:center; margin-bottom:24px; }
+    .avatar-ring {
+      width:90px; height:90px; border-radius:50%;
+      border:2px dashed var(--border); display:flex; align-items:center;
+      justify-content:center; cursor:pointer; position:relative;
+      overflow:hidden; transition:border-color 0.2s; background:var(--bg);
+      margin-bottom:8px;
+    }
+    .avatar-ring:hover { border-color:var(--accent); }
+    .avatar-ring img { width:100%; height:100%; object-fit:cover; display:none; }
+    .avatar-ring .placeholder { font-size:32px; color:var(--muted); }
+    .avatar-ring .overlay {
+      position:absolute; inset:0; background:rgba(108,99,255,0.7);
+      display:none; align-items:center; justify-content:center;
+      font-size:20px; color:#fff;
+    }
+    .avatar-ring:hover .overlay { display:flex; }
+    .avatar-ring input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .avatar-hint { font-size:12px; color:var(--muted); }
+
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+    .field { margin-bottom:16px; }
+    label { display:block; font-size:11px; font-weight:600; color:var(--muted); margin-bottom:7px; letter-spacing:0.07em; text-transform:uppercase; }
+    input[type="text"], input[type="email"], input[type="password"], input[type="tel"] {
+      width:100%; background:var(--bg); border:1px solid var(--border);
+      border-radius:10px; padding:11px 14px; color:var(--text); font-size:14px;
+      font-family:'DM Sans',sans-serif; outline:none; transition:border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,99,255,0.1); }
+
+    .password-wrap { position:relative; }
+    .password-wrap input { padding-right:44px; }
+    .eye-btn { position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); cursor:pointer; padding:4px; }
+    .eye-btn:hover { color:var(--text); }
+
+    .strength-bar { height:3px; border-radius:2px; margin-top:6px; background:var(--border); overflow:hidden; }
+    .strength-fill { height:100%; border-radius:2px; transition:width 0.3s, background 0.3s; width:0%; }
+
+    .btn {
+      width:100%; padding:13px; background:linear-gradient(135deg,var(--accent),#8b7cf6);
+      color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:600;
+      font-family:'DM Sans',sans-serif; cursor:pointer; transition:transform 0.15s, opacity 0.15s;
+      margin-top:8px;
+    }
+    .btn:hover { opacity:0.9; transform:translateY(-1px); }
+    .btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+    .error-msg { background:rgba(255,101,132,0.1); border:1px solid rgba(255,101,132,0.3); color:var(--error); border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:14px; display:none; }
+    .error-msg.show { display:block; }
+
+    .success-screen { display:none; text-align:center; padding:20px 0; }
+    .success-screen.show { display:block; }
+    .success-icon { font-size:56px; margin-bottom:16px; }
+    .success-title { font-family:'Syne',sans-serif; font-size:22px; font-weight:700; margin-bottom:8px; }
+    .success-text { color:var(--muted); font-size:14px; margin-bottom:24px; }
+    .login-link { color:var(--accent); text-decoration:none; font-weight:600; font-size:14px; }
+    .login-link:hover { text-decoration:underline; }
+
+    .divider { text-align:center; color:var(--muted); font-size:13px; margin-top:20px; }
+    .divider a { color:var(--accent); text-decoration:none; font-weight:600; }
+    .divider a:hover { text-decoration:underline; }
+
+    .terms { font-size:12px; color:var(--muted); text-align:center; margin-top:14px; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <div class="card">
+    <div class="brand">
+      <div class="brand-icon">🔐</div>
+      <div class="brand-name">UserVault</div>
+    </div>
+
+    <!-- FORM -->
+    <div id="formSection">
+      <h1>Create Account</h1>
+      <p class="subtitle">Fill in your details to register</p>
+
+      <div class="error-msg" id="errorMsg"></div>
+
+      <!-- AVATAR -->
+      <div class="avatar-upload">
+        <div class="avatar-ring" id="avatarRing">
+          <img id="avatarImg" src="" alt="Preview"/>
+          <div class="placeholder" id="avatarPlaceholder">👤</div>
+          <div class="overlay">📷</div>
+          <input type="file" id="profilePicture" accept="image/*" onchange="previewAvatar(this)"/>
+        </div>
+        <div class="avatar-hint">Click to upload profile picture (optional)</div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Full Name *</label>
+          <input type="text" id="name" placeholder="John Doe"/>
+        </div>
+        <div class="field">
+          <label>Contact Number *</label>
+          <input type="tel" id="contact" placeholder="+91 9876543210"/>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Email Address *</label>
+        <input type="email" id="email" placeholder="john@example.com"/>
+      </div>
+
+      <div class="field">
+        <label>Password *</label>
+        <div class="password-wrap">
+          <input type="password" id="password" placeholder="Min. 6 characters" oninput="checkStrength(this.value)"/>
+          <button class="eye-btn" type="button" onclick="togglePw('password', this)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+      </div>
+
+      <div class="field">
+        <label>Confirm Password *</label>
+        <div class="password-wrap">
+          <input type="password" id="confirmPassword" placeholder="Re-enter password"/>
+          <button class="eye-btn" type="button" onclick="togglePw('confirmPassword', this)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn" id="registerBtn" onclick="handleRegister()">Create Account</button>
+
+      <div class="divider">Already have an account? <a href="login.html">Sign in</a></div>
+      <div class="terms">By registering, your account will be reviewed by an admin.</div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon">🎉</div>
+      <div class="success-title">Account Created!</div>
+      <div class="success-text">Your account has been successfully registered. You can now be managed by the admin.</div>
+      <a href="login.html" class="login-link">← Back to Login</a>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5000/api';
+
+    function previewAvatar(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById('avatarImg');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById('avatarPlaceholder').style.display = 'none';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    function togglePw(id, btn) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.style.color = input.type === 'text' ? 'var(--accent)' : 'var(--muted)';
+    }
+
+    function checkStrength(val) {
+      const fill = document.getElementById('strengthFill');
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const colors = ['#ff6584','#ff6584','#ffd166','#43e97b','#43e97b'];
+      fill.style.width = (score * 20) + '%';
+      fill.style.background = colors[score - 1] || 'transparent';
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const contact = document.getElementById('contact').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      const file = document.getElementById('profilePicture').files[0];
+
+      const errEl = document.getElementById('errorMsg');
+      errEl.classList.remove('show');
+
+      if (!name || !email || !contact || !password || !confirm) {
+        return showError('Please fill in all required fields');
+      }
+      if (password.length < 6) return showError('Password must be at least 6 characters');
+      if (password !== confirm) return showError('Passwords do not match');
+
+      const btn = document.getElementById('registerBtn');
+      btn.disabled = true; btn.textContent = 'Creating account…';
+
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('email', email);
+      formData.append('contact', contact);
+      formData.append('password', password);
+      if (file) formData.append('profilePicture', file);
+
+      try {
+        // We need a public register endpoint — use a special header
+        const res = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Registration failed');
+        document.getElementById('formSection').style.display = 'none';
+        document.getElementById('successScreen').classList.add('show');
+      } catch (e) {
+        showError(e.message);
+        btn.disabled = false; btn.textContent = 'Create Account';
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      el.textContent = msg; el.classList.add('show');
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+  </script>
+</body>
+</html>
